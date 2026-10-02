@@ -101,6 +101,34 @@ class IngestionService:
 
         return raw_text
 
+    
+    def extract_metadata(self, text: str, vendor: str) -> tuple[str | None, str | None, str | None]:
+        """Extract OS version, model, and serial if available."""
+        import re
+        os_ver = None
+        model = None
+        serial = None
+        
+        if vendor == "cisco":
+            v_match = re.search(r'^\s*version\s+([A-Za-z0-9_.-]+)', text, re.MULTILINE | re.IGNORECASE)
+            if v_match:
+                os_ver = v_match.group(1)
+            m_match = re.search(r'^\s*!\s*Chassis type:\s*([A-Za-z0-9_.-]+)', text, re.MULTILINE | re.IGNORECASE)
+            if m_match:
+                model = m_match.group(1)
+                
+        elif vendor == "fortinet":
+            v_match = re.search(r'config-version=[A-Za-z0-9_.-]+-([0-9]+\.[0-9]+\.[0-9]+)', text, re.IGNORECASE)
+            if v_match:
+                os_ver = v_match.group(1)
+                
+        elif vendor == "juniper":
+            v_match = re.search(r'^\s*version\s+([A-Za-z0-9_.-]+);', text, re.MULTILINE | re.IGNORECASE)
+            if v_match:
+                os_ver = v_match.group(1)
+                
+        return os_ver, model, serial
+
     def extract_hostname(self, text: str, fallback: str) -> str:
         """Extract device hostname from configuration across vendors or use fallback."""
         # 1. Cisco standard hostname declaration
@@ -211,14 +239,20 @@ class IngestionService:
             .filter(DeviceModel.hostname == hostname, DeviceModel.vendor == detected_vendor)
             .first()
         )
+        os_ver, model, serial = self.extract_metadata(redacted_text, detected_vendor)
         if not device:
             device = DeviceModel(
                 id=str(uuid.uuid4()),
                 hostname=hostname,
                 vendor=detected_vendor,
                 device_type=device_type,
+                version=os_ver,
+                model=model,
             )
             self.db.add(device)
+        else:
+            if os_ver: device.version = os_ver
+            if model: device.model = model
             self.db.flush()
 
         # Step 10: Create Configuration record

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.models.orm import AuditRunModel, ConfigurationModel
 from app.models.schemas import (
+    BulkUploadResult,
     AuditRunSummary,
     ConfigDetailResponse,
     ConfigFactsResponse,
@@ -18,6 +19,34 @@ from app.parsers.registry import get_parser
 from app.services.ingestion import IngestionService
 
 router = APIRouter(prefix="", tags=["Configurations"])
+
+
+@router.post("/configs/bulk", response_model=list[BulkUploadResult], status_code=status.HTTP_201_CREATED)
+async def ingest_configurations_bulk(
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+) -> list[BulkUploadResult]:
+    """Ingest multiple network device configurations safely without failing the entire batch on a single error."""
+    service = IngestionService(db)
+    responses = []
+    
+    for file in files:
+        if file.filename:
+            raw_bytes = await file.read()
+            try:
+                # Manage transaction safely per file
+                resp = service.ingest(
+                    raw_bytes,
+                    filename=file.filename,
+                    custom_hostname=None,
+                )
+                responses.append(BulkUploadResult(filename=file.filename, success=True, configuration=resp))
+            except Exception as e:
+                db.rollback()
+                error_msg = getattr(e, 'detail', str(e))
+                responses.append(BulkUploadResult(filename=file.filename, success=False, error=error_msg))
+            
+    return responses
 
 
 @router.post("/configs", response_model=ConfigUploadResponse, status_code=status.HTTP_201_CREATED)
@@ -94,6 +123,9 @@ def list_configurations(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
             "id": c.id,
             "device_id": c.device_id,
             "hostname": c.device.hostname if c.device else "unknown",
+            "platform": c.device.device_type if c.device else "unknown",
+            "version": c.device.version if c.device else "Not detected",
+            "model": c.device.model if c.device else "Not detected",
             "filename": c.filename,
             "sha256": c.sha256,
             "size_bytes": c.size_bytes,
@@ -244,6 +276,12 @@ def get_configuration_facts(
         configuration_id=config.id,
     )
 
+    # Automatically index security-relevant unrecognised statements into learning queue
+    if coverage.unrecognised_security_candidates > 0:
+        from app.learning.service import LearningService
+        learning_service = LearningService(db)
+        learning_service.populate_candidates_for_config(config)
+
     coverage_pct = (
         round((coverage.mapped / coverage.total_statements) * 100.0, 2)
         if coverage.total_statements > 0
@@ -262,6 +300,7 @@ def get_configuration_facts(
     db.commit()
 
     hostname = config.device.hostname if config.device else "unknown"
+
 
     return ConfigFactsResponse(
         configuration_id=config.id,

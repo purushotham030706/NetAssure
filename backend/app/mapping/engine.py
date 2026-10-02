@@ -170,7 +170,7 @@ class MappingEngine:
                         source=FactSource(
                             parser=stmt.parser_type,
                             pack=pack.pack_name,
-                            origin="builtin",
+                            origin="learned" if ("learned" in pack.pack_name.lower() or "learned" in rule.id.lower()) else "builtin",
                             mapping_id=rule.id,
                         ),
                         vendor=vendor,

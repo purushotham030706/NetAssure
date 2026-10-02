@@ -26,6 +26,14 @@ class ConfigUploadResponse(BaseModel):
     message: str = Field(default="Configuration successfully ingested and redacted")
 
 
+class BulkUploadResult(BaseModel):
+    """Result of a single file in a bulk upload."""
+    filename: str
+    success: bool
+    error: str | None = None
+    configuration: ConfigUploadResponse | None = None
+
+
 class AuditRunSummary(BaseModel):
     """Summary of an audit run."""
 

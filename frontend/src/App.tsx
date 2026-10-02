@@ -4,6 +4,7 @@ import { Sidebar, NavView } from './components/navigation/Sidebar'
 import { UploadScreen } from './components/UploadScreen'
 import { ConfigurationsView } from './components/ConfigurationsView'
 import { AuditComplianceView } from './components/AuditComplianceView'
+import { LearningQueueView } from './components/LearningQueueView'
 import { SystemMonitor } from './components/SystemMonitor'
 
 export default function App() {
@@ -60,7 +61,7 @@ export default function App() {
 
         {/* Dynamic Workspace Container */}
         <main className="flex-1 flex flex-col overflow-hidden bg-[#090D12]">
-          {currentView === 'upload' && <UploadScreen />}
+          {currentView === 'upload' && <UploadScreen onNavigateToAudits={() => setCurrentView('audits')} />}
           {currentView === 'configs' && (
             <ConfigurationsView
               onNavigateToUpload={() => setCurrentView('upload')}
@@ -70,9 +71,11 @@ export default function App() {
           {currentView === 'audits' && (
             <AuditComplianceView onNavigateToUpload={() => setCurrentView('upload')} />
           )}
+          {currentView === 'training' && <LearningQueueView />}
           {currentView === 'diagnostics' && <SystemMonitor />}
         </main>
       </div>
     </div>
   )
 }
+

@@ -81,6 +81,11 @@ class ConfigurationModel(Base):
         back_populates="configuration",
         cascade="all, delete-orphan",
     )
+    unrecognised_statements = relationship(
+        "UnrecognisedStatementModel",
+        back_populates="configuration",
+        cascade="all, delete-orphan",
+    )
 
 
 class AuditRunModel(Base):
@@ -98,3 +103,79 @@ class AuditRunModel(Base):
     completed_at = Column(DateTime, nullable=True)
 
     configuration = relationship("ConfigurationModel", back_populates="audit_runs")
+
+
+class UnknownStatus(str, Enum):
+    """Lifecycle status of an unrecognised statement candidate."""
+
+    PENDING = "PENDING"
+    REVIEWED = "REVIEWED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class ProposalStatus(str, Enum):
+    """Lifecycle status of a mapping proposal."""
+
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    EDITED = "EDITED"
+
+
+class UnrecognisedStatementModel(Base):
+    """Persistent storage for unrecognised security-relevant configuration statements."""
+
+    __tablename__ = "unrecognised_statements"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    configuration_id = Column(
+        String(36), ForeignKey("configurations.id"), nullable=False, index=True
+    )
+    vendor = Column(String(64), nullable=False, index=True)
+    parser_type = Column(String(64), nullable=True)
+    raw_line = Column(Text, nullable=False)
+    line_number = Column(Integer, nullable=False)
+    normalized_path = Column(String(512), nullable=False, default="")
+    tokens_json = Column(Text, nullable=False, default="[]")
+    context_json = Column(Text, nullable=False, default="[]")
+    security_relevant = Column(Integer, nullable=False, default=1)  # 1=True, 0=False
+    status = Column(String(32), nullable=False, default=UnknownStatus.PENDING.value, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    configuration = relationship("ConfigurationModel", back_populates="unrecognised_statements")
+    proposals = relationship(
+        "MappingProposalModel",
+        back_populates="unrecognised_statement",
+        cascade="all, delete-orphan",
+    )
+
+
+class MappingProposalModel(Base):
+    """Candidate mapping proposal generated for an unrecognised statement."""
+
+    __tablename__ = "mapping_proposals"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    unrecognised_statement_id = Column(
+        String(36), ForeignKey("unrecognised_statements.id"), nullable=False, index=True
+    )
+    proposed_fact_field = Column(String(128), nullable=False)
+    proposed_value_extraction = Column(Text, nullable=True)  # JSON or string representation
+    proposed_value_type = Column(String(32), nullable=False, default="bool")
+    proposed_state = Column(String(32), nullable=False, default="PRESENT")
+    proposed_category = Column(String(64), nullable=False, default="management")
+    confidence = Column(String(16), nullable=False, default="0.8")
+    explanation = Column(Text, nullable=False, default="")
+    provider = Column(String(64), nullable=False, default="heuristic")
+    status = Column(String(32), nullable=False, default=ProposalStatus.PENDING.value, index=True)
+    match_criteria_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    reviewed_at = Column(DateTime, nullable=True)
+    reviewer_notes = Column(Text, nullable=True)
+
+    unrecognised_statement = relationship(
+        "UnrecognisedStatementModel", back_populates="proposals"
+    )
+

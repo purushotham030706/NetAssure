@@ -29,7 +29,11 @@ export interface UploadResult {
   message: string
 }
 
-export function UploadScreen() {
+interface UploadScreenProps {
+  onNavigateToAudits?: () => void
+}
+
+export function UploadScreen({ onNavigateToAudits }: UploadScreenProps) {
   const [mode, setMode] = useState<'file' | 'paste'>('file')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [pastedText, setPastedText] = useState<string>('')
@@ -42,6 +46,7 @@ export function UploadScreen() {
   const [result, setResult] = useState<UploadResult | null>(null)
   const [redactedContent, setRedactedContent] = useState<string | null>(null)
   const [fetchingDetail, setFetchingDetail] = useState<boolean>(false)
+  const [isEvaluating, setIsEvaluating] = useState<boolean>(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -151,6 +156,28 @@ export function UploadScreen() {
       setError(err instanceof Error ? err.message : 'Ingestion processing failed')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleEvaluateAudit = async () => {
+    if (!result?.audit_run_id) return
+    setIsEvaluating(true)
+    setError(null)
+    try {
+      const res = await fetch(`/audits/${result.audit_run_id}/evaluate`, {
+        method: 'POST',
+      })
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        throw new Error(errData.detail || `Evaluation failed with HTTP ${res.status}`)
+      }
+      if (onNavigateToAudits) {
+        onNavigateToAudits()
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Evaluation failed')
+    } finally {
+      setIsEvaluating(false)
     }
   }
 
@@ -510,16 +537,26 @@ export function UploadScreen() {
               {/* Action Bar */}
               <div className="flex items-center justify-between pt-2 border-t border-[#1E293B]">
                 <div className="text-[11px] font-mono text-[#64748B]">
-                  AUDIT ENGINE: <span className="text-[#FBBF24]">STANDBY (PHASE 5)</span>
+                  AUDIT ENGINE:{' '}
+                  {isEvaluating ? (
+                    <span className="text-[#38BDF8]">EVALUATING</span>
+                  ) : (
+                    <span className="text-[#10B981]">READY</span>
+                  )}
                 </div>
 
                 <button
                   type="button"
-                  disabled
-                  title="Compliance rule engine will execute in Phase 5"
-                  className="px-3 py-1.5 bg-[#151D29] text-[#64748B] border border-[#1E293B] rounded-xs font-mono text-xs cursor-not-allowed"
+                  onClick={handleEvaluateAudit}
+                  disabled={isEvaluating}
+                  title="Execute compliance rule engine against parsed statements"
+                  className={`px-3 py-1.5 border rounded-xs font-mono text-xs transition-colors cursor-pointer ${
+                    isEvaluating
+                      ? 'bg-[#151D29] text-[#64748B] border-[#1E293B] cursor-not-allowed'
+                      : 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/30 hover:bg-[#10B981]/20'
+                  }`}
                 >
-                  Run Compliance Audit (Phase 5)
+                  {isEvaluating ? 'Evaluating...' : 'Run Compliance Audit'}
                 </button>
               </div>
             </div>

@@ -9,7 +9,7 @@ import {
   IconActivity,
 } from '@tabler/icons-react'
 
-export type NavView = 'upload' | 'configs' | 'audits' | 'diagnostics'
+export type NavView = 'upload' | 'configs' | 'audits' | 'training' | 'diagnostics'
 
 interface NavItem {
   id: string
@@ -44,22 +44,8 @@ const NAV_ITEMS: NavItem[] = [
     id: 'training',
     label: 'Unknown Syntax Gate',
     icon: IconBrain,
-    disabled: true,
-    stageBadge: 'Phase 6',
-  },
-  {
-    id: 'reports',
-    label: 'Audit Reports',
-    icon: IconFileSpreadsheet,
-    disabled: true,
-    stageBadge: 'Phase 8',
-  },
-  {
-    id: 'ledger',
-    label: 'Hash-Chain Ledger',
-    icon: IconReceipt2,
-    disabled: true,
-    stageBadge: 'Phase 8',
+    activeView: 'training',
+    disabled: false,
   },
   {
     id: 'diagnostics',

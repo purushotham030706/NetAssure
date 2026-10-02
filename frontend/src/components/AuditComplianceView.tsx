@@ -17,6 +17,7 @@ import {
 } from '@tabler/icons-react'
 import { StatusBadge } from './ui/StatusBadge'
 import { VendorChip } from './ui/VendorChip'
+import { EvidenceInspector } from './EvidenceInspector'
 
 export interface FrameworkReference {
   framework: string
@@ -57,10 +58,9 @@ export interface Finding {
 
 export interface CoverageBreakdown {
   total_statements: number
-  mapped_statements: number
+  mapped: number
   unrecognised_security_candidates: number
   unparsed_other: number
-  coverage_percentage: number
 }
 
 export interface AuditResults {
@@ -317,9 +317,7 @@ export function AuditComplianceView({ onNavigateToUpload }: AuditComplianceViewP
             <div className="p-2 bg-[#0E141D] border border-[#1E293B] rounded-xs text-center">
               <div className="text-[10px] text-[#64748B] uppercase">Semantic Pack Coverage</div>
               <div className="text-base font-bold text-[#A7F3D0] mt-0.5">
-                {results.semantic_coverage
-                  ? `${((results.semantic_coverage.mapped_statements / results.semantic_coverage.total_statements) * 100).toFixed(1)}%`
-                  : 'N/A'}
+                {results.semantic_coverage && results.semantic_coverage.total_statements > 0 ? `${((results.semantic_coverage.mapped / results.semantic_coverage.total_statements) * 100).toFixed(1)}%` : 'N/A'}
               </div>
             </div>
           </div>
@@ -498,85 +496,12 @@ export function AuditComplianceView({ onNavigateToUpload }: AuditComplianceViewP
                   <span>Click-Through Provenance & Evidence Chain</span>
                 </div>
 
-                {/* Step 1: Raw Configuration Line Evidence */}
-                <div className="border border-[#1E293B] rounded-xs bg-[#090D12] overflow-hidden">
-                  <div className="p-2 bg-[#151D29] border-b border-[#1E293B] flex items-center justify-between text-[11px] text-[#38BDF8] font-bold">
-                    <span>1. RAW CONFIGURATION LINE EVIDENCE</span>
-                    <span className="text-[#94A3B8] font-normal">
-                      {selectedFinding.evidence.length} line(s) recorded
-                    </span>
-                  </div>
-                  <div className="p-2.5 space-y-2">
-                    {selectedFinding.evidence.length === 0 ? (
-                      <div className="text-[#64748B] text-[11px] italic">
-                        No direct configuration statement was found; evaluated based on absence/default rule.
-                      </div>
-                    ) : (
-                      selectedFinding.evidence.map((ev, idx) => (
-                        <div
-                          key={idx}
-                          className="bg-[#0E141D] p-2 rounded-xs border border-[#1E293B] space-y-1"
-                        >
-                          <div className="flex items-center justify-between text-[10px] text-[#64748B]">
-                            <span className="text-[#38BDF8] font-bold">Line {ev.line_no}</span>
-                            {ev.context && ev.context.length > 0 && (
-                              <span className="text-[#94A3B8]">{ev.context.join(' > ')}</span>
-                            )}
-                          </div>
-                          <pre className="text-white text-xs select-text font-mono overflow-x-auto">
-                            {ev.raw}
-                          </pre>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
+                <EvidenceInspector auditId={selectedAuditId!} findingId={selectedFinding.id!} />
 
-                {/* Step 2: Canonical Security Fact */}
+                {/* Step 3: Verified Framework References (kept in UI from finding directly) */}
                 <div className="border border-[#1E293B] rounded-xs bg-[#090D12] overflow-hidden">
                   <div className="p-2 bg-[#151D29] border-b border-[#1E293B] text-[11px] text-[#38BDF8] font-bold">
-                    2. CANONICAL NORMALIZED SECURITY FACT
-                  </div>
-                  <div className="p-2.5 grid grid-cols-2 gap-2 text-[11px]">
-                    <div>
-                      <span className="text-[#64748B]">Target Field:</span>
-                      <div className="text-white font-bold select-text">{selectedFinding.field || 'none'}</div>
-                    </div>
-                    <div>
-                      <span className="text-[#64748B]">Actual Value:</span>
-                      <div className="text-[#A7F3D0] font-bold select-text">
-                        {selectedFinding.actual === null
-                          ? 'null'
-                          : typeof selectedFinding.actual === 'boolean'
-                            ? selectedFinding.actual ? 'true' : 'false'
-                            : JSON.stringify(selectedFinding.actual)}
-                      </div>
-                    </div>
-                    {selectedFinding.actual_state && (
-                      <div>
-                        <span className="text-[#64748B]">Fact State:</span>
-                        <div>
-                          <StatusBadge status={selectedFinding.actual_state} size="sm" />
-                        </div>
-                      </div>
-                    )}
-                    <div>
-                      <span className="text-[#64748B]">Expected Value:</span>
-                      <div className="text-[#38BDF8] font-bold select-text">
-                        {selectedFinding.expected === null
-                          ? 'null'
-                          : typeof selectedFinding.expected === 'boolean'
-                            ? selectedFinding.expected ? 'true' : 'false'
-                            : JSON.stringify(selectedFinding.expected)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Step 3: Verified Framework References */}
-                <div className="border border-[#1E293B] rounded-xs bg-[#090D12] overflow-hidden">
-                  <div className="p-2 bg-[#151D29] border-b border-[#1E293B] text-[11px] text-[#38BDF8] font-bold">
-                    3. VERIFIED FRAMEWORK MAPPINGS (CIS / NIST / DISA STIG)
+                    VERIFIED FRAMEWORK MAPPINGS (CIS / NIST / DISA STIG)
                   </div>
                   <div className="p-2.5 space-y-2">
                     {selectedFinding.framework_references.length === 0 ? (
@@ -604,22 +529,6 @@ export function AuditComplianceView({ onNavigateToUpload }: AuditComplianceViewP
                     )}
                   </div>
                 </div>
-
-                {/* Step 4: Non-Executable Remediation Guidance */}
-                {selectedFinding.verdict === 'FAIL' && selectedFinding.remediation && (
-                  <div className="border border-[#DC2626]/40 bg-[#450A0A]/20 p-3 rounded-xs space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#FDA4AF]">
-                      <IconAlertCircle size={14} className="text-[#F43F5E]" />
-                      <span>NON-EXECUTABLE REMEDIATION GUIDANCE (DRY-RUN ONLY)</span>
-                    </div>
-                    <div className="text-xs text-[#E2E8F0] select-text">
-                      {selectedFinding.remediation}
-                    </div>
-                    <div className="text-[10px] text-[#FDA4AF]/70 pt-1 border-t border-[#DC2626]/30">
-                      NetAssure does not execute remediation commands directly on network devices. Apply changes through standard change control.
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           ) : (
@@ -638,3 +547,6 @@ export function AuditComplianceView({ onNavigateToUpload }: AuditComplianceViewP
     </div>
   )
 }
+
+
+

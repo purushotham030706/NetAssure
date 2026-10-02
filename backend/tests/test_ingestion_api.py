@@ -294,9 +294,9 @@ def test_get_configuration_statements_unknown_vendor():
     assert res_stmts.status_code == 200
     stmts_data = res_stmts.json()
     assert stmts_data["vendor"] == "UNKNOWN"
-    assert stmts_data["parser_type"] is None
-    assert stmts_data["statement_count"] == 0
-    assert stmts_data["statements"] == []
+    assert stmts_data["parser_type"] == "GENERIC_TEXT"
+    assert stmts_data["statement_count"] == 2
+    assert len(stmts_data["statements"]) == 2
 
 
 def test_multi_vendor_ingestion_fortinet_and_juniper():

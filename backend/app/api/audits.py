@@ -7,6 +7,12 @@ from app.compliance.service import run_compliance_audit
 from app.core.db import get_db
 from app.models.orm import AuditRunModel
 from app.models.schemas import AuditResultsResponse, AuditRunDetailResponse
+from app.remediation.schemas import EvidenceChain, Remediation, ConditionEvaluation
+from app.remediation.engine import RemediationEngine
+from app.parsers import get_parser
+from app.mapping.engine import default_mapping_engine
+from app.models.statement import Statement
+from app.compliance.evaluator import resolve_fact
 
 router = APIRouter(prefix="", tags=["Audits"])
 
@@ -123,3 +129,89 @@ def get_audit_results(
         )
 
     return run_compliance_audit(audit_run, db)
+
+@router.get("/audits/{audit_run_id}/findings/{finding_id}/evidence", response_model=EvidenceChain)
+def get_finding_evidence(
+    audit_run_id: str,
+    finding_id: str,
+    db: Session = Depends(get_db),
+) -> EvidenceChain:
+    """Retrieve full evidence chain and deterministic remediation for a finding."""
+    audit_run = (
+        db.query(AuditRunModel)
+        .filter(AuditRunModel.id == audit_run_id)
+        .first()
+    )
+    if not audit_run:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Audit run '{audit_run_id}' not found",
+        )
+
+    if not audit_run.configuration:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Audit run has no configuration",
+        )
+
+    # Re-run evaluation to get in-memory findings and statements
+    results = run_compliance_audit(audit_run, db)
+    
+    # Locate the exact finding
+    finding = next((f for f in results.findings if f.id == finding_id), None)
+    if not finding:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Finding '{finding_id}' not found in audit run",
+        )
+
+    # Re-parse to get the exact parsed_statements
+    config = audit_run.configuration
+    parser = get_parser(config.vendor)
+    statements = (
+        parser.parse(config.redacted_content, configuration_id=config.id)
+        if parser
+        else []
+    )
+    
+    facts, unrecognised, coverage = default_mapping_engine.map_statements(
+        statements,
+        vendor=config.vendor,
+        configuration_id=config.id,
+    )
+    
+    # Extract canonical_facts tied to this finding
+    canonical_facts = []
+    if finding.field:
+        resolved_field, fact = resolve_fact(finding.field, facts)
+        if fact:
+            canonical_facts.append(fact)
+    
+    # Extract parsed_statements matching evidence line numbers
+    evidence_lines = {e.line_no for e in finding.evidence}
+    parsed_statements = [s for s in statements if s.line_no in evidence_lines]
+
+    condition_evaluations = []
+    if finding.field:
+        condition_evaluations.append(
+            ConditionEvaluation(
+                condition=finding.field,
+                expected=finding.expected,
+                actual=finding.actual,
+                result=(finding.verdict == "PASS"),
+                message=finding.message
+            )
+        )
+
+    remediations = RemediationEngine.generate_remediation(finding)
+
+    return EvidenceChain(
+        finding_id=finding.id,
+        rule_id=finding.rule_id,
+        verdict=finding.verdict.value if finding.verdict else "UNKNOWN",
+        canonical_facts=canonical_facts,
+        parsed_statements=parsed_statements,
+        raw_evidence=finding.evidence,
+        condition_evaluations=condition_evaluations,
+        remediations=remediations
+    )

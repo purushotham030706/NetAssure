@@ -21,15 +21,23 @@ def test_parser_registry_mapping():
     assert isinstance(get_parser("fortios"), FortiosBlockParser)
     assert isinstance(get_parser("juniper"), JunosSetParser)
     assert isinstance(get_parser("junos"), JunosSetParser)
-    assert get_parser("UNKNOWN") is None
-    assert get_parser("huawei") is None
+    assert get_parser("UNKNOWN").parser_type == "GENERIC_TEXT"
+    assert get_parser("huawei").parser_type == "GENERIC_TEXT"
 
 
-def test_parser_registry_get_or_raise():
-    """Verify UnsupportedVendorError is raised for unregistered vendors."""
-    with pytest.raises(UnsupportedVendorError):
-        default_registry.get_or_raise("unsupported_vendor_xyz")
-
+def test_parser_registry_fallback_behavior():
+    """Verify registry gracefully falls back to GenericTextParser for unregistered vendors."""
+    parser = default_registry.get_or_raise("unsupported_vendor_xyz")
+    assert parser.parser_type == "GENERIC_TEXT"
+    assert parser.vendor == "UNKNOWN"
+    
+    # GenericTextParser flattens statements safely
+    text = "random\nconfig\nlines"
+    stmts = parser.parse(text)
+    assert len(stmts) == 3
+    assert stmts[0].raw == "random"
+    assert stmts[1].raw == "config"
+    assert stmts[2].raw == "lines"
 
 def test_statement_provenance_retention():
     """Verify Statement objects preserve configuration ID, vendor, parser type, and context path."""

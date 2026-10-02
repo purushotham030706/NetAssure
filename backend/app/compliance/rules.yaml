@@ -1,518 +1,530 @@
-# NetAssure Deterministic Security Compliance Rule Set
-# Mapped to verified CIS Benchmarks, NIST SP 800-53 Rev 5, and DISA Network STIG controls.
-
 rules:
-  # ==========================================
-  # Category: MANAGEMENT
-  # ==========================================
-  - id: NET-MGMT-001
-    title: Telnet Management Protocol Must Be Disabled
-    description: Insecure cleartext Telnet management protocol exposes administrative credentials and CLI sessions to eavesdropping.
-    intent: Cleartext remote administration must not be available.
-    category: management
-    severity: CRITICAL
-    condition:
-      field: mgmt.telnet.enabled
-      op: IS_FALSE
-    on_absent: PASS_DEFAULT
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-17(2)
-        title: Remote Access | Protection of Confidentiality and Integrity
-        rationale: Encrypt remote access sessions to prevent cleartext credential interception.
-      - framework: CIS
-        control_id: 2.2.1
-        title: Ensure Telnet is disabled
-        rationale: Telnet transmits all data including passwords in cleartext.
-      - framework: DISA_STIG
-        control_id: NET0400
-        title: The network device must not use clear text Telnet
-        rationale: Telnet must be disabled in favor of encrypted transport.
-    remediation: Disable Telnet transport on all terminal and VTY lines. Enforce SSH transport input exclusively.
-
-  - id: NET-MGMT-002
-    title: SSH Protocol Version 2 Must Be Enforced
-    description: SSH version 1 suffers from known cryptographic design flaws and vulnerabilities such as CRC32 compensation attacks.
-    intent: SSH must use version 2 only.
-    category: management
-    severity: HIGH
-    condition:
-      field: mgmt.ssh.version
-      op: EQUALS
-      value: 2
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: SC-8
-        title: Transmission Confidentiality and Integrity
-        rationale: Ensure communications use modern, uncompromised cryptographic protocols.
-      - framework: CIS
-        control_id: 2.2.2
-        title: Ensure SSHv2 is enabled
-        rationale: SSHv1 has proven structural vulnerabilities.
-      - framework: DISA_STIG
-        control_id: NET0405
-        title: The network device must only implement SSH version 2
-        rationale: SSHv1 fallback must be disabled.
-    remediation: Configure the device to require SSH protocol version 2 ('ip ssh version 2' or vendor equivalent).
-
-  - id: NET-MGMT-003
-    title: Insecure HTTP Web Server Must Be Disabled
-    description: The plain HTTP server transmits web administration credentials and configuration sessions in unencrypted cleartext.
-    intent: Cleartext web management must be disabled.
-    category: management
-    severity: HIGH
-    condition:
-      field: mgmt.http.enabled
-      op: IS_FALSE
-    on_absent: PASS_DEFAULT
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-17(2)
-        title: Remote Access | Protection of Confidentiality and Integrity
-        rationale: Unencrypted remote HTTP administration sessions must be eliminated.
-      - framework: CIS
-        control_id: 2.2.3
-        title: Ensure HTTP server is disabled
-        rationale: HTTP transmits administrative traffic in cleartext.
-      - framework: DISA_STIG
-        control_id: NET0410
-        title: The network device must disable unencrypted web management HTTP
-        rationale: Disable HTTP service if enabled.
-    remediation: Disable the plain HTTP web server daemon ('no ip http server' or vendor equivalent).
-
-  - id: NET-MGMT-004
-    title: HTTPS Must Be Enabled When Web Management Is Utilized
-    description: Web management consoles must utilize TLS-encrypted HTTPS transport to protect administrative interactions.
-    intent: Encrypted HTTPS must be active for web management.
-    category: management
-    severity: MEDIUM
-    condition:
-      field: mgmt.https.enabled
-      op: IS_TRUE
-    on_absent: UNKNOWN
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: SC-8(1)
-        title: Transmission Confidentiality and Integrity | Cryptographic Protection
-        rationale: Implement cryptographic mechanisms to prevent unauthorized disclosure of information.
-      - framework: CIS
-        control_id: 2.2.4
-        title: Ensure HTTPS server is enabled if web management is required
-        rationale: Encrypt web administration sessions using TLS.
-    remediation: Enable the secure HTTPS server daemon and associate an authorized TLS certificate.
-
-  - id: NET-MGMT-005
-    title: SSH Management Daemon Must Be Enabled
-    description: Encrypted remote shell access (SSH) must be active for secure administrator and configuration management.
-    intent: Secure remote access via SSH must be configured.
-    category: management
-    severity: HIGH
-    condition:
-      field: mgmt.ssh.enabled
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-17
-        title: Remote Access
-        rationale: Authorize and protect remote access connections.
-      - framework: CIS
-        control_id: 2.2.1
-        title: Ensure SSH is enabled for administrative access
-        rationale: Provide encrypted CLI access for network operators.
-      - framework: DISA_STIG
-        control_id: NET0405
-        title: The network device must use SSH for remote access
-        rationale: Enforce SSH for interactive terminal connections.
-    remediation: Enable SSH service and generate minimum 2048-bit RSA/ECDSA host keys.
-
-  - id: NET-MGMT-006
-    title: SSH Session Inactivity Timeout Must Be Configured (<= 600s)
-    description: Unattended active SSH sessions must automatically terminate to mitigate unauthorized console hijacking.
-    intent: Prevent indefinite idle administrative sessions.
-    category: management
-    severity: MEDIUM
-    condition:
-      field: mgmt.ssh.timeout_seconds
-      op: LESS_THAN_OR_EQUAL
-      value: 600
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-12
-        title: Session Termination
-        rationale: Automatically terminate user sessions after defined inactivity periods.
-      - framework: CIS
-        control_id: 2.2.5
-        title: Ensure SSH timeout is set to 600 seconds or less
-        rationale: Limit exposure of unattended administrative terminals.
-      - framework: DISA_STIG
-        control_id: NET0812
-        title: The network device must terminate idle sessions
-        rationale: Maximum 10-minute idle limit for network management sessions.
-    remediation: Configure SSH inactivity timeout to 600 seconds (10 minutes) or less ('ip ssh time-out 60').
-
-  # ==========================================
-  # Category: AUTHENTICATION
-  # ==========================================
-  - id: NET-AUTH-001
-    title: AAA Authentication Subsystem Must Be Enabled
-    description: Centralized Authentication, Authorization, and Accounting (AAA) provides identity attribution and access control.
-    intent: AAA framework must govern administrative access.
-    category: authentication
-    severity: CRITICAL
-    condition:
-      field: auth.aaa.enabled
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: IA-2
-        title: Identification and Authentication (Organizational Users)
-        rationale: Identify and authenticate network device users before granting access.
-      - framework: CIS
-        control_id: 1.1.1
-        title: Ensure AAA is enabled
-        rationale: Centralized AAA ensures unified credential verification.
-      - framework: DISA_STIG
-        control_id: NET0100
-        title: The network device must implement AAA authentication
-        rationale: Local fallback must only operate in the event of server unavailability.
-    remediation: Enable AAA globally ('aaa new-model' or vendor equivalent) and associate authentication server groups.
-
-  - id: NET-AUTH-002
-    title: Reversible Password Encryption Must Be Enabled
-    description: Stored passwords in device configuration files must be encrypted to prevent shoulder surfing or offline credential disclosure.
-    intent: Obfuscate or encrypt cleartext passwords in configuration.
-    category: authentication
-    severity: MEDIUM
-    condition:
-      field: auth.password_encryption.enabled
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: IA-5(1)
-        title: Authenticator Management | Password-Based Authentication
-        rationale: Protect passwords from unauthorized disclosure when stored.
-      - framework: CIS
-        control_id: 1.1.2
-        title: Ensure password encryption is enabled
-        rationale: Prevent cleartext password display in configuration dumps.
-      - framework: DISA_STIG
-        control_id: NET0110
-        title: The network device must encrypt stored passwords
-        rationale: Enforce reversible or cryptographic password hashing.
-    remediation: Enable password encryption service ('service password-encryption').
-
-  - id: NET-AUTH-003
-    title: Login Failure Lockout Threshold Must Be Configured (<= 5 attempts)
-    description: Limiting consecutive unsuccessful authentication attempts mitigates automated brute-force password guessing attacks.
-    intent: Block automated login brute-forcing.
-    category: authentication
-    severity: MEDIUM
-    condition:
-      field: auth.login_block_failures
-      op: LESS_THAN_OR_EQUAL
-      value: 5
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-7
-        title: Unsuccessful Logon Attempts
-        rationale: Enforce account lockout or delay after consecutive failed attempts.
-      - framework: CIS
-        control_id: 1.1.3
-        title: Ensure login block for failures is configured
-        rationale: Mitigate dictionary and brute-force password discovery.
-      - framework: DISA_STIG
-        control_id: NET0120
-        title: The network device must enforce account lockout on authentication failures
-        rationale: Rate-limit or block login attempts exceeding threshold.
-    remediation: Configure login failure lockout to 5 or fewer attempts ('login block-for ... attempts 3-5').
-
-  # ==========================================
-  # Category: SESSION
-  # ==========================================
-  - id: NET-SESS-001
-    title: Terminal Exec Inactivity Timeout Must Be Configured (<= 600s)
-    description: Interactive CLI sessions left unattended must be terminated after a maximum of 10 minutes of inactivity.
-    intent: Terminate idle interactive CLI sessions.
-    category: session
-    severity: MEDIUM
-    condition:
-      field: session.exec_timeout_seconds
-      op: LESS_THAN_OR_EQUAL
-      value: 600
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-12
-        title: Session Termination
-        rationale: Automatically log off inactive interactive sessions.
-      - framework: CIS
-        control_id: 2.1.1
-        title: Ensure exec-timeout is configured to 10 minutes or less
-        rationale: Prevent unauthorized access to open physical or virtual terminals.
-      - framework: DISA_STIG
-        control_id: NET0810
-        title: The network device must terminate inactive administrative sessions
-        rationale: Enforce session idle timeout on console and VTY ports.
-    remediation: Configure 'exec-timeout 10 0' or less under all console, aux, and VTY line configurations.
-
-  - id: NET-SESS-002
-    title: System Login Warning Banner Must Be Configured
-    description: A legal notification banner warning of unauthorized access monitoring must precede interactive authentication.
-    intent: Display legal notice before login.
-    category: session
-    severity: LOW
-    condition:
-      field: session.login_banner.configured
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AC-8
-        title: System Use Notification
-        rationale: Display an approved system use banner before granting access.
-      - framework: CIS
-        control_id: 1.2.1
-        title: Ensure warning banner is configured
-        rationale: Advise unauthorized users of legal monitoring and prosecution policies.
-      - framework: DISA_STIG
-        control_id: NET0800
-        title: The network device must display an approved legal notice banner
-        rationale: Display standard Department of Defense or organizational notice banner.
-    remediation: Configure an approved legal warning banner ('banner motd' or 'banner login').
-
-  # ==========================================
-  # Category: SNMP
-  # ==========================================
-  - id: NET-SNMP-001
-    title: Insecure SNMPv1/v2c Must Be Disabled
-    description: SNMP versions 1 and 2c lack encryption and transmit community strings in cleartext across the network.
-    intent: Cleartext SNMP versions must not be used.
-    category: snmp
-    severity: HIGH
-    condition:
-      field: snmp.v1_v2c.enabled
-      op: IS_FALSE
-    on_absent: PASS_DEFAULT
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: IA-2(1)
-        title: Identification and Authentication | Network Access to Privileged Accounts
-        rationale: Unencrypted community string authenticators must not be permitted.
-      - framework: CIS
-        control_id: 3.1.1
-        title: Ensure SNMPv1 and SNMPv2c are disabled
-        rationale: Migrate SNMP monitoring to SNMPv3 with authPriv.
-      - framework: DISA_STIG
-        control_id: NET0600
-        title: The network device must not implement clear-text SNMP protocols
-        rationale: Disable legacy SNMPv1/v2c.
-    remediation: Remove SNMPv1 and SNMPv2c communities and migrate monitoring tools to SNMPv3.
-
-  - id: NET-SNMP-002
-    title: Insecure SNMP Static Community Strings Must Not Be Configured
-    description: Static community strings act as shared passwords with no attribution and weak cryptographic resistance.
-    intent: Eliminate static community strings.
-    category: snmp
-    severity: HIGH
-    condition:
-      field: snmp.community.configured
-      op: IS_FALSE
-    on_absent: PASS_DEFAULT
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: IA-5
-        title: Authenticator Management
-        rationale: Do not configure shared, unmanaged community authenticators.
-      - framework: CIS
-        control_id: 3.1.2
-        title: Ensure no default or insecure community strings are configured
-        rationale: Community strings provide unauthenticated read/write access.
-      - framework: DISA_STIG
-        control_id: NET0605
-        title: The network device must not use SNMP community strings
-        rationale: Restrict SNMP to user-based security model.
-    remediation: Remove all 'snmp-server community' statements from the device configuration.
-
-  - id: NET-SNMP-003
-    title: SNMPv3 Cryptographic Protection Must Be Enabled
-    description: SNMPv3 provides message integrity, user-based authentication, and payload encryption (authPriv).
-    intent: Enforce SNMPv3 security features.
-    category: snmp
-    severity: MEDIUM
-    condition:
-      field: snmp.v3.enabled
-      op: IS_TRUE
-    on_absent: UNKNOWN
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: SC-8
-        title: Transmission Confidentiality and Integrity
-        rationale: Protect network telemetry via cryptographic encapsulation.
-      - framework: CIS
-        control_id: 3.1.3
-        title: Ensure SNMPv3 is enabled if SNMP is active
-        rationale: Enforce AES encryption and SHA authentication for SNMP agents.
-      - framework: DISA_STIG
-        control_id: NET0610
-        title: The network device must use SNMPv3 cryptographic protection
-        rationale: Require authPriv security level for SNMPv3 users.
-    remediation: Configure SNMPv3 groups with 'priv' security level and associate users with AES-256 and SHA-256.
-
-  # ==========================================
-  # Category: LOGGING
-  # ==========================================
-  - id: NET-LOG-001
-    title: System Event Logging Must Be Enabled
-    description: Event logging provides the essential audit trail required for forensic analysis and intrusion detection.
-    intent: System event logging must be active.
-    category: logging
-    severity: HIGH
-    condition:
-      field: logging.enabled
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AU-2
-        title: Event Logging
-        rationale: Identify and log auditable security and administrative events.
-      - framework: CIS
-        control_id: 4.1.1
-        title: Ensure system logging is enabled
-        rationale: Record security relevant system operations.
-      - framework: DISA_STIG
-        control_id: NET0700
-        title: The network device must generate audit records
-        rationale: Generate audit records for security events.
-    remediation: Enable global logging daemon ('logging on' or vendor equivalent).
-
-  - id: NET-LOG-002
-    title: Remote Syslog Server Must Be Configured
-    description: Forwarding log messages to a central syslog repository prevents local log tampering by an attacker with console access.
-    intent: Transmit audit logs to remote server.
-    category: logging
-    severity: HIGH
-    condition:
-      field: logging.remote.enabled
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AU-4
-        title: Audit Log Storage Capacity
-        rationale: Offload audit records to external centralized log repositories.
-      - framework: CIS
-        control_id: 4.1.2
-        title: Ensure remote logging host is configured
-        rationale: Maintain immutable off-box copies of operational logs.
-      - framework: DISA_STIG
-        control_id: NET0705
-        title: The network device must transmit audit logs to a central log server
-        rationale: Export syslog messages to designated SIEM/log collector.
-    remediation: Configure a remote syslog destination host ('logging host <ip-address>' or vendor equivalent).
-
-  # ==========================================
-  # Category: TIME
-  # ==========================================
-  - id: NET-TIME-001
-    title: Network Time Protocol (NTP) Must Be Enabled
-    description: Clock synchronization across all infrastructure components is critical for accurate log correlation and forensic timelines.
-    intent: Synchronize device clock via NTP.
-    category: time
-    severity: HIGH
-    condition:
-      field: time.ntp.enabled
-      op: IS_TRUE
-    on_absent: FAIL
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: AU-8
-        title: Time Stamps
-        rationale: Synchronize internal system clocks with an authoritative time source.
-      - framework: CIS
-        control_id: 5.1.1
-        title: Ensure NTP is enabled
-        rationale: Ensure accurate and correlated event timestamp generation.
-      - framework: DISA_STIG
-        control_id: NET0900
-        title: The network device must synchronize internal clocks with NTP
-        rationale: Maintain system clock synchronization with authoritative Stratum servers.
-    remediation: Configure NTP synchronization with authoritative organizational time servers ('ntp server <ip>').
-
-  # ==========================================
-  # Category: SERVICES
-  # ==========================================
-  - id: NET-SRV-001
-    title: Legacy Finger Service Must Be Disabled
-    description: The legacy Finger service allows unauthenticated users to enumerate active usernames and logged-in accounts.
-    intent: Disable legacy user query service.
-    category: services
-    severity: MEDIUM
-    condition:
-      field: services.finger.enabled
-      op: IS_FALSE
-    on_absent: PASS_DEFAULT
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: CM-7
-        title: Least Functionality
-        rationale: Eliminate unnecessary services and network entry points.
-      - framework: CIS
-        control_id: 2.3.1
-        title: Ensure Finger service is disabled
-        rationale: Prevent user account reconnaissance via port 79.
-      - framework: DISA_STIG
-        control_id: NET0300
-        title: The network device must disable legacy finger protocol
-        rationale: Finger service must be deactivated.
-    remediation: Disable the IP finger daemon ('no ip finger').
-
-  - id: NET-SRV-002
-    title: Legacy Small TCP/UDP Servers Must Be Disabled
-    description: Diagnostic small servers (echo, chargen, discard, daytime) can be abused for denial-of-service amplification attacks.
-    intent: Disable diagnostic small servers.
-    category: services
-    severity: MEDIUM
-    condition:
-      field: services.small_servers.enabled
-      op: IS_FALSE
-    on_absent: PASS_DEFAULT
-    on_unknown: UNKNOWN
-    framework_references:
-      - framework: NIST_SP_800_53
-        control_id: CM-7(1)
-        title: Least Functionality | Periodic Review of Functions
-        rationale: Review and disable legacy test/diagnostic network ports.
-      - framework: CIS
-        control_id: 2.3.2
-        title: Ensure small servers are disabled
-        rationale: Prevent port abuse for DoS and spoofing reflection.
-      - framework: DISA_STIG
-        control_id: NET0305
-        title: The network device must disable small TCP/UDP servers
-        rationale: Deactivate echo, chargen, discard, and daytime servers.
-    remediation: Disable small servers ('no service tcp-small-servers' and 'no service udp-small-servers').
+- id: NET-MGMT-001
+  title: Telnet Management Protocol Must Be Disabled
+  description: Insecure cleartext Telnet management protocol exposes administrative
+    credentials and CLI sessions to eavesdropping.
+  intent: Cleartext remote administration must not be available.
+  category: management
+  severity: CRITICAL
+  condition:
+    field: mgmt.telnet.enabled
+    op: IS_FALSE
+  on_absent: PASS_DEFAULT
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-17(2)
+    title: Remote Access | Protection of Confidentiality and Integrity
+    rationale: Encrypt remote access sessions to prevent cleartext credential interception.
+  - framework: CIS
+    control_id: 2.2.1
+    title: Ensure Telnet is disabled
+    rationale: Telnet transmits all data including passwords in cleartext.
+  - framework: DISA_STIG
+    control_id: NET0400
+    title: The network device must not use clear text Telnet
+    rationale: Telnet must be disabled in favor of encrypted transport.
+  remediation: Disable Telnet transport on all terminal and VTY lines. Enforce SSH
+    transport input exclusively.
+- id: NET-MGMT-002
+  title: SSH Protocol Version 2 Must Be Enforced
+  description: SSH version 1 suffers from known cryptographic design flaws and vulnerabilities
+    such as CRC32 compensation attacks.
+  intent: SSH must use version 2 only.
+  category: management
+  severity: HIGH
+  condition:
+    field: mgmt.ssh.version
+    op: EQUALS
+    value: 2
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: SC-8
+    title: Transmission Confidentiality and Integrity
+    rationale: Ensure communications use modern, uncompromised cryptographic protocols.
+  - framework: CIS
+    control_id: 2.2.2
+    title: Ensure SSHv2 is enabled
+    rationale: SSHv1 has proven structural vulnerabilities.
+  - framework: DISA_STIG
+    control_id: NET0405
+    title: The network device must only implement SSH version 2
+    rationale: SSHv1 fallback must be disabled.
+  remediation: Configure the device to require SSH protocol version 2 ('ip ssh version
+    2' or vendor equivalent).
+- id: NET-MGMT-003
+  title: Insecure HTTP Web Server Must Be Disabled
+  description: The plain HTTP server transmits web administration credentials and
+    configuration sessions in unencrypted cleartext.
+  intent: Cleartext web management must be disabled.
+  category: management
+  severity: HIGH
+  condition:
+    field: mgmt.http.enabled
+    op: IS_FALSE
+  on_absent: PASS_DEFAULT
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-17(2)
+    title: Remote Access | Protection of Confidentiality and Integrity
+    rationale: Unencrypted remote HTTP administration sessions must be eliminated.
+  - framework: CIS
+    control_id: 2.2.3
+    title: Ensure HTTP server is disabled
+    rationale: HTTP transmits administrative traffic in cleartext.
+  - framework: DISA_STIG
+    control_id: NET0410
+    title: The network device must disable unencrypted web management HTTP
+    rationale: Disable HTTP service if enabled.
+  remediation: Disable the plain HTTP web server daemon ('no ip http server' or vendor
+    equivalent).
+- id: NET-MGMT-004
+  title: HTTPS Must Be Enabled When Web Management Is Utilized
+  description: Web management consoles must utilize TLS-encrypted HTTPS transport
+    to protect administrative interactions.
+  intent: Encrypted HTTPS must be active for web management.
+  category: management
+  severity: MEDIUM
+  condition:
+    field: mgmt.https.enabled
+    op: IS_TRUE
+  on_absent: UNKNOWN
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: SC-8(1)
+    title: Transmission Confidentiality and Integrity | Cryptographic Protection
+    rationale: Implement cryptographic mechanisms to prevent unauthorized disclosure
+      of information.
+  - framework: CIS
+    control_id: 2.2.4
+    title: Ensure HTTPS server is enabled if web management is required
+    rationale: Encrypt web administration sessions using TLS.
+  remediation: Enable the secure HTTPS server daemon and associate an authorized TLS
+    certificate.
+- id: NET-MGMT-005
+  title: SSH Management Daemon Must Be Enabled
+  description: Encrypted remote shell access (SSH) must be active for secure administrator
+    and configuration management.
+  intent: Secure remote access via SSH must be configured.
+  category: management
+  severity: HIGH
+  condition:
+    field: mgmt.ssh.enabled
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-17
+    title: Remote Access
+    rationale: Authorize and protect remote access connections.
+  - framework: CIS
+    control_id: 2.2.1
+    title: Ensure SSH is enabled for administrative access
+    rationale: Provide encrypted CLI access for network operators.
+  - framework: DISA_STIG
+    control_id: NET0405
+    title: The network device must use SSH for remote access
+    rationale: Enforce SSH for interactive terminal connections.
+  remediation: Enable SSH service and generate minimum 2048-bit RSA/ECDSA host keys.
+- id: NET-MGMT-006
+  title: SSH Session Inactivity Timeout Must Be Configured (<= 600s)
+  description: Unattended active SSH sessions must automatically terminate to mitigate
+    unauthorized console hijacking.
+  intent: Prevent indefinite idle administrative sessions.
+  category: management
+  severity: MEDIUM
+  condition:
+    field: mgmt.ssh.timeout_seconds
+    op: LESS_THAN_OR_EQUAL
+    value: 600
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-12
+    title: Session Termination
+    rationale: Automatically terminate user sessions after defined inactivity periods.
+  - framework: CIS
+    control_id: 2.2.5
+    title: Ensure SSH timeout is set to 600 seconds or less
+    rationale: Limit exposure of unattended administrative terminals.
+  - framework: DISA_STIG
+    control_id: NET0812
+    title: The network device must terminate idle sessions
+    rationale: Maximum 10-minute idle limit for network management sessions.
+  remediation: Configure SSH inactivity timeout to 600 seconds (10 minutes) or less
+    ('ip ssh time-out 60').
+- id: NET-AUTH-001
+  title: AAA Authentication Subsystem Must Be Enabled
+  description: Centralized Authentication, Authorization, and Accounting (AAA) provides
+    identity attribution and access control.
+  intent: AAA framework must govern administrative access.
+  category: authentication
+  severity: CRITICAL
+  condition:
+    field: authentication.aaa.enabled
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: IA-2
+    title: Identification and Authentication (Organizational Users)
+    rationale: Identify and authenticate network device users before granting access.
+  - framework: CIS
+    control_id: 1.1.1
+    title: Ensure AAA is enabled
+    rationale: Centralized AAA ensures unified credential verification.
+  - framework: DISA_STIG
+    control_id: NET0100
+    title: The network device must implement AAA authentication
+    rationale: Local fallback must only operate in the event of server unavailability.
+  remediation: Enable AAA globally ('aaa new-model' or vendor equivalent) and associate
+    authentication server groups.
+- id: NET-AUTH-002
+  title: Reversible Password Encryption Must Be Enabled
+  description: Stored passwords in device configuration files must be encrypted to
+    prevent shoulder surfing or offline credential disclosure.
+  intent: Obfuscate or encrypt cleartext passwords in configuration.
+  category: authentication
+  severity: MEDIUM
+  condition:
+    field: auth.password_encryption.enabled
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: IA-5(1)
+    title: Authenticator Management | Password-Based Authentication
+    rationale: Protect passwords from unauthorized disclosure when stored.
+  - framework: CIS
+    control_id: 1.1.2
+    title: Ensure password encryption is enabled
+    rationale: Prevent cleartext password display in configuration dumps.
+  - framework: DISA_STIG
+    control_id: NET0110
+    title: The network device must encrypt stored passwords
+    rationale: Enforce reversible or cryptographic password hashing.
+  remediation: Enable password encryption service ('service password-encryption').
+- id: NET-AUTH-003
+  title: Login Failure Lockout Threshold Must Be Configured (<= 5 attempts)
+  description: Limiting consecutive unsuccessful authentication attempts mitigates
+    automated brute-force password guessing attacks.
+  intent: Block automated login brute-forcing.
+  category: authentication
+  severity: MEDIUM
+  condition:
+    field: auth.login_block_failures
+    op: LESS_THAN_OR_EQUAL
+    value: 5
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-7
+    title: Unsuccessful Logon Attempts
+    rationale: Enforce account lockout or delay after consecutive failed attempts.
+  - framework: CIS
+    control_id: 1.1.3
+    title: Ensure login block for failures is configured
+    rationale: Mitigate dictionary and brute-force password discovery.
+  - framework: DISA_STIG
+    control_id: NET0120
+    title: The network device must enforce account lockout on authentication failures
+    rationale: Rate-limit or block login attempts exceeding threshold.
+  remediation: Configure login failure lockout to 5 or fewer attempts ('login block-for
+    ... attempts 3-5').
+- id: NET-SESS-001
+  title: Terminal Exec Inactivity Timeout Must Be Configured (<= 600s)
+  description: Interactive CLI sessions left unattended must be terminated after a
+    maximum of 10 minutes of inactivity.
+  intent: Terminate idle interactive CLI sessions.
+  category: session
+  severity: MEDIUM
+  condition:
+    field: session.exec_timeout_seconds
+    op: LESS_THAN_OR_EQUAL
+    value: 600
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-12
+    title: Session Termination
+    rationale: Automatically log off inactive interactive sessions.
+  - framework: CIS
+    control_id: 2.1.1
+    title: Ensure exec-timeout is configured to 10 minutes or less
+    rationale: Prevent unauthorized access to open physical or virtual terminals.
+  - framework: DISA_STIG
+    control_id: NET0810
+    title: The network device must terminate inactive administrative sessions
+    rationale: Enforce session idle timeout on console and VTY ports.
+  remediation: Configure 'exec-timeout 10 0' or less under all console, aux, and VTY
+    line configurations.
+- id: NET-SESS-002
+  title: System Login Warning Banner Must Be Configured
+  description: A legal notification banner warning of unauthorized access monitoring
+    must precede interactive authentication.
+  intent: Display legal notice before login.
+  category: session
+  severity: LOW
+  condition:
+    field: session.login_banner.configured
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AC-8
+    title: System Use Notification
+    rationale: Display an approved system use banner before granting access.
+  - framework: CIS
+    control_id: 1.2.1
+    title: Ensure warning banner is configured
+    rationale: Advise unauthorized users of legal monitoring and prosecution policies.
+  - framework: DISA_STIG
+    control_id: NET0800
+    title: The network device must display an approved legal notice banner
+    rationale: Display standard Department of Defense or organizational notice banner.
+  remediation: Configure an approved legal warning banner ('banner motd' or 'banner
+    login').
+- id: NET-SNMP-001
+  title: Insecure SNMPv1/v2c Must Be Disabled
+  description: SNMP versions 1 and 2c lack encryption and transmit community strings
+    in cleartext across the network.
+  intent: Cleartext SNMP versions must not be used.
+  category: snmp
+  severity: HIGH
+  condition:
+    field: snmp.v1_v2c.enabled
+    op: IS_FALSE
+  on_absent: PASS_DEFAULT
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: IA-2(1)
+    title: Identification and Authentication | Network Access to Privileged Accounts
+    rationale: Unencrypted community string authenticators must not be permitted.
+  - framework: CIS
+    control_id: 3.1.1
+    title: Ensure SNMPv1 and SNMPv2c are disabled
+    rationale: Migrate SNMP monitoring to SNMPv3 with authPriv.
+  - framework: DISA_STIG
+    control_id: NET0600
+    title: The network device must not implement clear-text SNMP protocols
+    rationale: Disable legacy SNMPv1/v2c.
+  - framework: ISO_27001
+    control_id: A.8.20
+    title: Networks security
+    rationale: Verified mapping for Networks security
+  remediation: Remove SNMPv1 and SNMPv2c communities and migrate monitoring tools
+    to SNMPv3.
+- id: NET-SNMP-002
+  title: Insecure SNMP Static Community Strings Must Not Be Configured
+  description: Static community strings act as shared passwords with no attribution
+    and weak cryptographic resistance.
+  intent: Eliminate static community strings.
+  category: snmp
+  severity: HIGH
+  condition:
+    field: snmp.community.configured
+    op: IS_FALSE
+  on_absent: PASS_DEFAULT
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: IA-5
+    title: Authenticator Management
+    rationale: Do not configure shared, unmanaged community authenticators.
+  - framework: CIS
+    control_id: 3.1.2
+    title: Ensure no default or insecure community strings are configured
+    rationale: Community strings provide unauthenticated read/write access.
+  - framework: DISA_STIG
+    control_id: NET0605
+    title: The network device must not use SNMP community strings
+    rationale: Restrict SNMP to user-based security model.
+  - framework: ISO_27001
+    control_id: A.8.20
+    title: Networks security
+    rationale: Verified mapping for Networks security
+  remediation: Remove all 'snmp-server community' statements from the device configuration.
+- id: NET-SNMP-003
+  title: SNMPv3 Cryptographic Protection Must Be Enabled
+  description: SNMPv3 provides message integrity, user-based authentication, and payload
+    encryption (authPriv).
+  intent: Enforce SNMPv3 security features.
+  category: snmp
+  severity: MEDIUM
+  condition:
+    field: snmp.v3.enabled
+    op: IS_TRUE
+  on_absent: UNKNOWN
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: SC-8
+    title: Transmission Confidentiality and Integrity
+    rationale: Protect network telemetry via cryptographic encapsulation.
+  - framework: CIS
+    control_id: 3.1.3
+    title: Ensure SNMPv3 is enabled if SNMP is active
+    rationale: Enforce AES encryption and SHA authentication for SNMP agents.
+  - framework: DISA_STIG
+    control_id: NET0610
+    title: The network device must use SNMPv3 cryptographic protection
+    rationale: Require authPriv security level for SNMPv3 users.
+  - framework: ISO_27001
+    control_id: A.8.20
+    title: Networks security
+    rationale: Verified mapping for Networks security
+  remediation: Configure SNMPv3 groups with 'priv' security level and associate users
+    with AES-256 and SHA-256.
+- id: NET-LOG-001
+  title: System Event Logging Must Be Enabled
+  description: Event logging provides the essential audit trail required for forensic
+    analysis and intrusion detection.
+  intent: System event logging must be active.
+  category: logging
+  severity: HIGH
+  condition:
+    field: logging.enabled
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AU-2
+    title: Event Logging
+    rationale: Identify and log auditable security and administrative events.
+  - framework: CIS
+    control_id: 4.1.1
+    title: Ensure system logging is enabled
+    rationale: Record security relevant system operations.
+  - framework: DISA_STIG
+    control_id: NET0700
+    title: The network device must generate audit records
+    rationale: Generate audit records for security events.
+  - framework: ISO_27001
+    control_id: A.8.15
+    title: Logging
+    rationale: Verified mapping for Logging
+  remediation: Enable global logging daemon ('logging on' or vendor equivalent).
+- id: NET-LOG-002
+  title: Remote Syslog Server Must Be Configured
+  description: Forwarding log messages to a central syslog repository prevents local
+    log tampering by an attacker with console access.
+  intent: Transmit audit logs to remote server.
+  category: logging
+  severity: HIGH
+  condition:
+    field: logging.remote.enabled
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AU-4
+    title: Audit Log Storage Capacity
+    rationale: Offload audit records to external centralized log repositories.
+  - framework: CIS
+    control_id: 4.1.2
+    title: Ensure remote logging host is configured
+    rationale: Maintain immutable off-box copies of operational logs.
+  - framework: DISA_STIG
+    control_id: NET0705
+    title: The network device must transmit audit logs to a central log server
+    rationale: Export syslog messages to designated SIEM/log collector.
+  - framework: ISO_27001
+    control_id: A.8.15
+    title: Logging
+    rationale: Verified mapping for Logging
+  remediation: Configure a remote syslog destination host ('logging host <ip-address>'
+    or vendor equivalent).
+- id: NET-TIME-001
+  title: Network Time Protocol (NTP) Must Be Enabled
+  description: Clock synchronization across all infrastructure components is critical
+    for accurate log correlation and forensic timelines.
+  intent: Synchronize device clock via NTP.
+  category: time
+  severity: HIGH
+  condition:
+    field: time.ntp.enabled
+    op: IS_TRUE
+  on_absent: FAIL
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: AU-8
+    title: Time Stamps
+    rationale: Synchronize internal system clocks with an authoritative time source.
+  - framework: CIS
+    control_id: 5.1.1
+    title: Ensure NTP is enabled
+    rationale: Ensure accurate and correlated event timestamp generation.
+  - framework: DISA_STIG
+    control_id: NET0900
+    title: The network device must synchronize internal clocks with NTP
+    rationale: Maintain system clock synchronization with authoritative Stratum servers.
+  remediation: Configure NTP synchronization with authoritative organizational time
+    servers ('ntp server <ip>').
+- id: NET-SRV-001
+  title: Legacy Finger Service Must Be Disabled
+  description: The legacy Finger service allows unauthenticated users to enumerate
+    active usernames and logged-in accounts.
+  intent: Disable legacy user query service.
+  category: services
+  severity: MEDIUM
+  condition:
+    field: services.finger.enabled
+    op: IS_FALSE
+  on_absent: PASS_DEFAULT
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: CM-7
+    title: Least Functionality
+    rationale: Eliminate unnecessary services and network entry points.
+  - framework: CIS
+    control_id: 2.3.1
+    title: Ensure Finger service is disabled
+    rationale: Prevent user account reconnaissance via port 79.
+  - framework: DISA_STIG
+    control_id: NET0300
+    title: The network device must disable legacy finger protocol
+    rationale: Finger service must be deactivated.
+  remediation: Disable the IP finger daemon ('no ip finger').
+- id: NET-SRV-002
+  title: Legacy Small TCP/UDP Servers Must Be Disabled
+  description: Diagnostic small servers (echo, chargen, discard, daytime) can be abused
+    for denial-of-service amplification attacks.
+  intent: Disable diagnostic small servers.
+  category: services
+  severity: MEDIUM
+  condition:
+    field: services.small_servers.enabled
+    op: IS_FALSE
+  on_absent: PASS_DEFAULT
+  on_unknown: UNKNOWN
+  framework_references:
+  - framework: NIST_SP_800_53
+    control_id: CM-7(1)
+    title: Least Functionality | Periodic Review of Functions
+    rationale: Review and disable legacy test/diagnostic network ports.
+  - framework: CIS
+    control_id: 2.3.2
+    title: Ensure small servers are disabled
+    rationale: Prevent port abuse for DoS and spoofing reflection.
+  - framework: DISA_STIG
+    control_id: NET0305
+    title: The network device must disable small TCP/UDP servers
+    rationale: Deactivate echo, chargen, discard, and daytime servers.
+  remediation: Disable small servers ('no service tcp-small-servers' and 'no service
+    udp-small-servers').

@@ -63,9 +63,7 @@ export function TopBar({
           <span className="px-1.5 py-0.5 rounded-xs bg-[#151D29] text-[#94A3B8] border border-[#1E293B]">
             CIS
           </span>
-          <span className="px-1.5 py-0.5 rounded-xs bg-[#151D29] text-[#94A3B8] border border-[#1E293B]">
-            ISO 27001
-          </span>
+          
         </div>
 
         {/* Database Status */}

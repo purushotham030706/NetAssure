@@ -1,0 +1,34 @@
+vendor: cisco
+pack_name: cisco_learned
+version: '12.0'
+description: Learned human-approved mappings for cisco (v12.0)
+covers:
+- authentication.aaa.enabled
+- management.ssh.timeout_seconds
+rules:
+- id: learned_cisco_authentication_aaa_enabled_02e49a
+  description: 'Human-approved learned rule from line: aaa new-model (Approved by
+    security administrator)'
+  match:
+    exact_tokens:
+    - aaa
+    - new-model
+  emits:
+    field: authentication.aaa.enabled
+    state: PRESENT
+    value: true
+    value_type: bool
+    category: authentication
+    confidence: 1.0
+- id: learned_cisco_management_ssh_timeout_seconds_c8ce3d
+  description: 'Human-approved learned rule from line: ip ssh time-out 120 (Approved
+    via REST API)'
+  match:
+    pattern: (?i).*(?:time-?out)\s+(?P<timeout>\d+)
+  emits:
+    field: management.ssh.timeout_seconds
+    state: PRESENT
+    value: 180
+    value_type: int
+    category: management
+    confidence: 1.0

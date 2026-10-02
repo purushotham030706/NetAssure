@@ -8,6 +8,7 @@ from app.parsers.base import BaseParser
 from app.parsers.fortios_block import FortiosBlockParser
 from app.parsers.indent_cli import IndentCliParser
 from app.parsers.junos_set import JunosSetParser
+from app.parsers.generic_text import GenericTextParser
 
 
 class UnsupportedVendorError(Exception):
@@ -27,10 +28,13 @@ class ParserRegistry:
         self._parsers[vendor.strip().lower()] = parser
 
     def get(self, vendor: str | None) -> BaseParser | None:
-        """Retrieve parser for vendor if supported, else None."""
-        if not vendor:
-            return None
-        return self._parsers.get(vendor.strip().lower())
+        """Retrieve parser for vendor if supported, else return Generic fallback."""
+        if not vendor or vendor.upper() == "UNKNOWN":
+            return GenericTextParser()
+        parser = self._parsers.get(vendor.strip().lower())
+        if not parser:
+            return GenericTextParser()
+        return parser
 
     def get_or_raise(self, vendor: str | None) -> BaseParser:
         """Retrieve parser or raise UnsupportedVendorError."""
@@ -70,6 +74,6 @@ default_registry.register("juniper", _juniper_parser)
 default_registry.register("junos", _juniper_parser)
 
 
-def get_parser(vendor: str | None) -> BaseParser | None:
+def get_parser(vendor: str | None) -> BaseParser:
     """Convenience helper to retrieve the registered parser for a vendor."""
     return default_registry.get(vendor)

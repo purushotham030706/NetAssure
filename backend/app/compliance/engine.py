@@ -139,7 +139,8 @@ class ComplianceEngine:
         now = datetime.utcnow()
 
         for rule in rules:
-            finding_id = f"fnd-{rule.id.lower()}-{uuid.uuid4().hex[:8]}"
+            run_hash = audit_run_id[:8] if audit_run_id else "local"
+            finding_id = f"fnd-{run_hash}-{rule.id.lower()}"
 
             # 1. Applicability checking
             if rule.applies_to:

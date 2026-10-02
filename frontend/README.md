@@ -1,32 +1,52 @@
-# React + TypeScript + Vite
+# NetAssure Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This directory contains the user interface for NetAssure.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The frontend is built as a Single Page Application (SPA) utilizing:
+- **React 18**
+- **TypeScript**
+- **Vite** (Build tool & dev server)
+- **Tailwind CSS** (Styling)
+- **shadcn/ui** & **Radix UI** (Component primitives)
+- **React Router** (Routing)
+- **TanStack Query** (Data fetching & state caching)
+- **Tabler Icons** (Iconography)
 
-## React Compiler
+## Structure
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **`src/components/`**: Reusable React components and main views (e.g., `UploadScreen.tsx`, `AuditComplianceView.tsx`, `LearningQueueView.tsx`).
+- **`src/components/ui/`**: Generic UI building blocks (buttons, badges, inputs).
+- **`src/lib/`**: Utility functions (e.g., `utils.ts` for Tailwind class merging).
+- **`src/App.tsx`**: Main application entry point and routing configuration.
 
-## Expanding the Oxlint configuration
+## Key Workflows
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+1. **Configuration Upload**: Allows secure upload or pasting of raw device configurations. Uploads are strictly validated (UTF-8, size limits) before hitting the backend.
+2. **Evidence Inspector**: The UI enables clicking into specific compliance evaluations to view exactly which lines of the configuration triggered the verdict.
+3. **Unknown Syntax Queue**: Human-in-the-Loop review queue. Displays AI mapping proposals (augmented with RAG) for unrecognized vendor syntax, requiring Administrator approval.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Setup & Development
+
+Make sure you have Node.js installed.
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
+   The application will run locally, usually at `http://localhost:5173`. The Vite config is set up to proxy API requests to the backend at `http://127.0.0.1:8000`.
+
+## Building for Production
+
+To create a highly optimized production build:
+
+```bash
+npm run build
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The compiled assets will be placed in `dist/`.

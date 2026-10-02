@@ -28,7 +28,7 @@ def test_rule_registry_loads_all_rules():
         assert r.severity in (RuleSeverity.CRITICAL, RuleSeverity.HIGH, RuleSeverity.MEDIUM, RuleSeverity.LOW, RuleSeverity.INFO)
         assert len(r.framework_references) >= 1
         for fr in r.framework_references:
-            assert fr.framework in ("NIST_SP_800_53", "CIS", "DISA_STIG")
+            assert fr.framework in ("NIST_SP_800_53", "CIS", "DISA_STIG", "ISO_27001")
             assert len(fr.control_id) > 0
 
 

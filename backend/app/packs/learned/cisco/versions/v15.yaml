@@ -1,0 +1,21 @@
+vendor: cisco
+pack_name: cisco_learned
+version: '15.0'
+description: Learned human-approved mappings for cisco (v15.0)
+covers:
+- authentication.aaa.enabled
+rules:
+- id: learned_cisco_authentication_aaa_enabled_121139
+  description: 'Human-approved learned rule from line: aaa new-model (Approved by
+    security administrator)'
+  match:
+    exact_tokens:
+    - aaa
+    - new-model
+  emits:
+    field: authentication.aaa.enabled
+    state: PRESENT
+    value: true
+    value_type: bool
+    category: authentication
+    confidence: 1.0

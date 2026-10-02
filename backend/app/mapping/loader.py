@@ -54,11 +54,41 @@ class PackRegistry:
         self.load_all()
 
     def register(self, pack: PackDefinition) -> None:
-        """Register a pack for its vendor and common vendor aliases."""
+        """Register a pack for its vendor and common vendor aliases.
+        
+        If a pack already exists for a vendor, appends/merges rules safely so learned
+        packs seamlessly augment base built-in packs.
+        """
         vendor_key = pack.vendor.strip().lower()
-        self._packs_by_vendor[vendor_key] = pack
 
-        # Handle vendor family aliases
+        # If base pack already exists, merge new rules
+        if vendor_key in self._packs_by_vendor:
+            existing = self._packs_by_vendor[vendor_key]
+            # Replace rules with same id or append new rules
+            existing_rule_ids = {r.id for r in existing.rules}
+            new_rules = list(existing.rules)
+            for r in pack.rules:
+                if r.id in existing_rule_ids:
+                    # Update rule definition
+                    new_rules = [r if x.id == r.id else x for x in new_rules]
+                else:
+                    new_rules.append(r)
+            combined_covers = list(dict.fromkeys(existing.covers + pack.covers))
+            merged = PackDefinition(
+                vendor=existing.vendor,
+                pack_name=f"{existing.pack_name}_augmented",
+                version=f"{existing.version}+{pack.version}",
+                description=f"{existing.description} (Augmented with learned rules)",
+                covers=combined_covers,
+                rules=new_rules,
+            )
+            self._apply_to_aliases(vendor_key, merged)
+        else:
+            self._apply_to_aliases(vendor_key, pack)
+
+    def _apply_to_aliases(self, vendor_key: str, pack: PackDefinition) -> None:
+        """Assign pack to vendor key and all known vendor family aliases."""
+        self._packs_by_vendor[vendor_key] = pack
         if vendor_key in ("cisco", "cisco_iosxe", "cisco_ios"):
             self._packs_by_vendor["cisco"] = pack
             self._packs_by_vendor["cisco_iosxe"] = pack
@@ -79,16 +109,17 @@ class PackRegistry:
         return self._packs_by_vendor.get(vendor.strip().lower())
 
     def load_all(self) -> None:
-        """Scan packs directory and load all .yaml / .yml files."""
+        """Scan packs directory and load all .yaml / .yml files, including learned packs."""
+        self._packs_by_vendor.clear()
         if not self.packs_dir.exists():
             return
 
+        # 1. First load standard base vendor packs in root packs dir
         for pack_file in self.packs_dir.glob("*.yaml"):
             try:
                 pack = load_pack_from_file(pack_file)
                 self.register(pack)
             except Exception:
-                # Malformed pack files logged/skipped during discovery
                 pass
 
         for pack_file in self.packs_dir.glob("*.yml"):
@@ -98,6 +129,17 @@ class PackRegistry:
             except Exception:
                 pass
 
+        # 2. Then load active learned packs under learned/{vendor}/pack.yaml
+        learned_dir = self.packs_dir / "learned"
+        if learned_dir.exists():
+            for active_file in learned_dir.glob("*/pack.yaml"):
+                try:
+                    learned_pack = load_pack_from_file(active_file)
+                    self.register(learned_pack)
+                except Exception:
+                    pass
+
 
 # Global singleton pack registry
 default_pack_registry = PackRegistry()
+

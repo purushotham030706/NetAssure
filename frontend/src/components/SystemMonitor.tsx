@@ -146,7 +146,7 @@ export function SystemMonitor() {
               <IconShieldLock size={14} className="text-[#38BDF8]" />
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-sm font-mono font-bold text-white">Phase 2 MVP</span>
+              <span className="text-sm font-mono font-bold text-white">PRODUCTION</span>
               <span className="text-[10px] font-mono text-[#38BDF8]">INGESTION READY</span>
             </div>
           </div>
@@ -227,7 +227,7 @@ export function SystemMonitor() {
                   <span className="text-[#64748B]">(Local LLM offline inference)</span>
                 </div>
                 <span className="text-[10px] px-1.5 py-0.5 rounded-xs bg-[#151D29] text-[#64748B] border border-[#1E293B]">
-                  PHASE 6
+                  READY
                 </span>
               </div>
               <MetadataRow

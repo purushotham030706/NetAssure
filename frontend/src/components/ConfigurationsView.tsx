@@ -27,6 +27,9 @@ export interface ConfigSummary {
   id: string
   device_id: string
   hostname: string
+  platform?: string
+  version?: string
+  model?: string
   filename: string
   sha256: string
   size_bytes: number
@@ -443,6 +446,9 @@ export function ConfigurationsView({
                 <MetadataRow label="CONFIGURATION ID" value={selectedDetail.id} copyable />
                 <MetadataRow label="DEVICE ID" value={selectedDetail.device_id} copyable />
                 <MetadataRow label="HOSTNAME" value={selectedDetail.hostname} />
+                <MetadataRow label="PLATFORM" value={selectedDetail.platform || "unknown"} />
+                <MetadataRow label="OS VERSION" value={selectedDetail.version || "Not available"} />
+                <MetadataRow label="MODEL" value={selectedDetail.model || "Not available"} />
                 <MetadataRow
                   label="DETECTED VENDOR"
                   value={<VendorChip vendor={selectedDetail.vendor} />}
@@ -564,7 +570,7 @@ export function ConfigurationsView({
                         No Parser Available
                       </div>
                       <p className="text-[11px] text-[#64748B] mt-1">
-                        Vendor is classified as UNKNOWN. Awaiting Phase 6 Unknown Syntax Learning Gate.
+                        Vendor is classified as UNKNOWN. Awaiting Unknown Syntax Learning Gate.
                       </p>
                     </div>
                   ) : filteredStatements.length === 0 ? (

@@ -1,0 +1,104 @@
+vendor: fortinet
+pack_name: fortinet_fortios_core
+version: "1.0"
+description: "Fortinet FortiOS Core Security Mapping Pack"
+covers:
+  - device.hostname
+  - management.ssh.enabled
+  - management.https.enabled
+  - management.http.enabled
+  - management.ssh.port
+  - network_policy.firewall.configured
+  - time.ntp.enabled
+
+rules:
+  # Hostname
+  - id: forti_set_hostname
+    description: "Fortinet device hostname configuration"
+    match:
+      pattern: '^set\s+hostname\s+["'']?(?P<name>[A-Za-z0-9_.-]+)["'']?'
+    emits:
+      field: device.hostname
+      state: PRESENT
+      value_from_group: name
+      value_type: string
+      category: management
+      confidence: 1.0
+
+  # Admin SSH Port
+  - id: forti_admin_ssh_port
+    description: "Fortinet administrative SSH port directive"
+    match:
+      pattern: '^set\s+admin-ssh-port\s+(?P<port>\d+)'
+    emits:
+      field: management.ssh.port
+      state: PRESENT
+      value_from_group: port
+      value_type: int
+      category: management
+      confidence: 1.0
+
+  # Interface Management Access: SSH
+  - id: forti_allowaccess_ssh
+    description: "Interface administrative access includes SSH"
+    match:
+      pattern: '^set\s+allowaccess\s+.*ssh'
+    emits:
+      field: management.ssh.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  # Interface Management Access: HTTPS
+  - id: forti_allowaccess_https
+    description: "Interface administrative access includes HTTPS"
+    match:
+      pattern: '^set\s+allowaccess\s+.*https'
+    emits:
+      field: management.https.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  # Interface Management Access: Cleartext HTTP
+  - id: forti_allowaccess_http
+    description: "Interface administrative access includes cleartext HTTP"
+    match:
+      pattern: '^set\s+allowaccess\s+.*\bhttp\b'
+    emits:
+      field: management.http.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: services
+      confidence: 1.0
+
+  # Firewall Policy Presence
+  - id: forti_config_firewall_policy
+    description: "Firewall policy enforcement rules configured"
+    match:
+      exact_tokens: ["config", "firewall", "policy"]
+    emits:
+      field: network_policy.firewall.configured
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: network_policy
+      confidence: 1.0
+
+  # NTP Time Synchronization
+  - id: forti_config_system_ntp
+    description: "NTP server configuration block present"
+    match:
+      exact_tokens: ["config", "system", "ntp"]
+    emits:
+      field: time.ntp.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: time
+      confidence: 1.0

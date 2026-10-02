@@ -1,0 +1,196 @@
+vendor: cisco_iosxe
+pack_name: cisco_iosxe_core
+version: "1.0"
+description: "Cisco IOS / IOS-XE Core Security Mapping Pack"
+covers:
+  - management.http.enabled
+  - management.https.enabled
+  - management.ssh.enabled
+  - management.ssh.version
+  - management.telnet.enabled
+  - authentication.password_encryption.enabled
+  - services.dns.domain_lookup
+  - logging.remote.enabled
+  - logging.buffered.enabled
+  - snmp.enabled
+  - snmp.community.configured
+  - time.ntp.enabled
+
+rules:
+  # HTTP / HTTPS Management Services
+  - id: cisco_no_ip_http_server
+    description: "Cleartext HTTP administrative server disabled"
+    match:
+      exact_tokens: ["no", "ip", "http", "server"]
+    emits:
+      field: management.http.enabled
+      state: ABSENT
+      value: false
+      value_type: bool
+      category: services
+      confidence: 1.0
+
+  - id: cisco_ip_http_server
+    description: "Cleartext HTTP administrative server enabled"
+    match:
+      exact_tokens: ["ip", "http", "server"]
+    emits:
+      field: management.http.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: services
+      confidence: 1.0
+
+  - id: cisco_ip_http_secure_server
+    description: "HTTPS administrative server enabled"
+    match:
+      exact_tokens: ["ip", "http", "secure-server"]
+    emits:
+      field: management.https.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: services
+      confidence: 1.0
+
+  - id: cisco_no_ip_http_secure_server
+    description: "HTTPS administrative server disabled"
+    match:
+      exact_tokens: ["no", "ip", "http", "secure-server"]
+    emits:
+      field: management.https.enabled
+      state: ABSENT
+      value: false
+      value_type: bool
+      category: services
+      confidence: 1.0
+
+  # SSH & Telnet Transport
+  - id: cisco_ip_ssh_version
+    description: "SSH protocol version specification"
+    match:
+      pattern: "^ip\\s+ssh\\s+version\\s+(?P<version>\\d+)"
+    emits:
+      field: management.ssh.version
+      state: PRESENT
+      value_from_group: version
+      value_type: int
+      category: management
+      confidence: 1.0
+
+  - id: cisco_transport_input_ssh
+    description: "VTY lines configured for SSH access"
+    match:
+      context_contains: "line vty"
+      exact_tokens: ["transport", "input", "ssh"]
+    emits:
+      field: management.ssh.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  - id: cisco_transport_input_telnet
+    description: "VTY lines configured for Telnet access"
+    match:
+      context_contains: "line vty"
+      pattern: "transport\\s+input.*telnet"
+    emits:
+      field: management.telnet.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  - id: cisco_transport_input_none
+    description: "VTY lines transport disabled"
+    match:
+      context_contains: "line vty"
+      exact_tokens: ["transport", "input", "none"]
+    emits:
+      field: management.telnet.enabled
+      state: ABSENT
+      value: false
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  # Password Encryption
+  - id: cisco_service_password_encryption
+    description: "Reversible password encryption service enabled"
+    match:
+      exact_tokens: ["service", "password-encryption"]
+    emits:
+      field: authentication.password_encryption.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: authentication
+      confidence: 1.0
+
+  # DNS Domain Lookup
+  - id: cisco_no_ip_domain_lookup
+    description: "Cleartext DNS domain lookup disabled"
+    match:
+      exact_tokens: ["no", "ip", "domain", "lookup"]
+    emits:
+      field: services.dns.domain_lookup
+      state: ABSENT
+      value: false
+      value_type: bool
+      category: services
+      confidence: 1.0
+
+  # Logging Directives
+  - id: cisco_logging_host
+    description: "Remote syslog server destination configured"
+    match:
+      prefix_tokens: ["logging", "host"]
+    emits:
+      field: logging.remote.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: logging
+      confidence: 1.0
+
+  - id: cisco_logging_buffered
+    description: "Local buffered logging enabled"
+    match:
+      prefix_tokens: ["logging", "buffered"]
+    emits:
+      field: logging.buffered.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: logging
+      confidence: 1.0
+
+  # SNMP Services
+  - id: cisco_snmp_community
+    description: "SNMP community string configured"
+    match:
+      prefix_tokens: ["snmp-server", "community"]
+    emits:
+      field: snmp.community.configured
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: snmp
+      confidence: 1.0
+
+  # NTP Time Synchronization
+  - id: cisco_ntp_server
+    description: "Network Time Protocol server configured"
+    match:
+      prefix_tokens: ["ntp", "server"]
+    emits:
+      field: time.ntp.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: time
+      confidence: 1.0

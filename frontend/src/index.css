@@ -1,86 +1,65 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 
 :root {
-  --color-brand-primary: #E50914;
-  --color-brand-bg: #090B0E;
-  --color-brand-card: #12161F;
-  --color-brand-border: #1E2532;
+  --bg-root: #090D12;
+  --bg-panel: #0E141D;
+  --bg-panel-hover: #121924;
+  --bg-active: #151D29;
+  --border-structural: #1E293B;
+  --border-subtle: #263345;
+  --accent-cyan: #0284C7;
+  --accent-cyan-hover: #0369A1;
+  --accent-cyan-light: #38BDF8;
+  --text-main: #E2E8F0;
+  --text-muted: #94A3B8;
+  --text-faint: #64748B;
+
+  /* Semantic Security Tokens */
+  --status-pass-bg: #064E3B;
+  --status-pass-text: #34D399;
+  --status-pass-border: #059669;
+
+  --status-fail-bg: #450A0A;
+  --status-fail-text: #F87171;
+  --status-fail-border: #DC2626;
+
+  --status-unknown-bg: #451A03;
+  --status-unknown-text: #FBBF24;
+  --status-unknown-border: #D97706;
+
+  --status-na-bg: #1E293B;
+  --status-na-text: #94A3B8;
+  --status-na-border: #334155;
 }
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #090B0E;
-  color: #F3F4F6;
+  background-color: var(--bg-root);
+  color: var(--text-main);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow: hidden;
+  user-select: text;
 }
 
-/* Custom scrollbars */
+code, pre, .font-mono {
+  font-family: "JetBrains Mono", "SF Mono", "Fira Code", "Courier New", monospace;
+}
+
+/* Utilitarian technical scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #090B0E;
+  background: #090D12;
 }
 ::-webkit-scrollbar-thumb {
-  background: #252D3D;
-  border-radius: 9999px;
+  background: #1E293B;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
-}
-
-/* Radar & Scanner laser animations */
-@keyframes scanline {
-  0% {
-    top: 0%;
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    top: 100%;
-    opacity: 0.8;
-  }
-}
-
-.animate-scanline {
-  animation: scanline 2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
-}
-
-@keyframes pulse-subtle {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.02);
-  }
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 3s ease-in-out infinite;
-}
-
-/* Leaflet dark customizer */
-.leaflet-container {
-  background: #0F1318 !important;
-  font-family: inherit;
-}
-.leaflet-popup-content-wrapper {
-  background: #12161F !important;
-  color: #F3F4F6 !important;
-  border: 1px solid #2A3445;
-  border-radius: 12px !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5) !important;
-}
-.leaflet-popup-tip {
-  background: #12161F !important;
+  background: #263345;
 }

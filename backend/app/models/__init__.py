@@ -1,37 +1,28 @@
-from app.db.session import Base
-from app.models.user import User, UserProgression
-from app.models.vehicle import (
-    Manufacturer,
-    CarModel,
-    Generation,
-    Variant,
-    Vehicle,
-    VehicleSpecification,
-    VehicleRarity,
-    VehicleLore,
-    NicknameType,
-    RarityTier
-)
-from app.models.encounter import Location, Encounter, UserCollection
-from app.models.achievement import Achievement, UserAchievement
+"""Core foundational models for NetAssure."""
+
+from app.models.device import Coverage, Detection, Device
+from app.models.fact import Evidence, Fact, FactCategory, FactSource, FactState
+from app.models.finding import Finding, FindingStatus
+from app.models.rule import Condition, Rule, RuleOperator, RuleSeverity
+from app.models.state import SecurityState, Unrecognised
+from app.models.statement import Statement
 
 __all__ = [
-    "Base",
-    "User",
-    "UserProgression",
-    "Manufacturer",
-    "CarModel",
-    "Generation",
-    "Variant",
-    "Vehicle",
-    "VehicleSpecification",
-    "VehicleRarity",
-    "VehicleLore",
-    "NicknameType",
-    "RarityTier",
-    "Location",
-    "Encounter",
-    "UserCollection",
-    "Achievement",
-    "UserAchievement",
+    "Coverage",
+    "Detection",
+    "Device",
+    "Evidence",
+    "Fact",
+    "FactCategory",
+    "FactSource",
+    "FactState",
+    "Finding",
+    "FindingStatus",
+    "Condition",
+    "Rule",
+    "RuleOperator",
+    "RuleSeverity",
+    "SecurityState",
+    "Unrecognised",
+    "Statement",
 ]

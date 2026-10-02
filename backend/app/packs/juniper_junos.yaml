@@ -1,0 +1,119 @@
+vendor: juniper
+pack_name: juniper_junos_core
+version: "1.0"
+description: "Juniper Junos Core Security Mapping Pack"
+covers:
+  - device.hostname
+  - management.ssh.enabled
+  - management.ssh.version
+  - management.telnet.enabled
+  - authentication.ssh.root_login
+  - snmp.enabled
+  - snmp.community.configured
+  - time.ntp.enabled
+  - logging.remote.enabled
+
+rules:
+  # Hostname
+  - id: junos_set_system_hostname
+    description: "Junos system hostname directive"
+    match:
+      pattern: '^set\s+system\s+host-name\s+(?P<name>\S+)'
+    emits:
+      field: device.hostname
+      state: PRESENT
+      value_from_group: name
+      value_type: string
+      category: management
+      confidence: 1.0
+
+  # SSH Service
+  - id: junos_set_system_services_ssh
+    description: "Junos SSH management service enabled"
+    match:
+      exact_tokens: ["set", "system", "services", "ssh"]
+    emits:
+      field: management.ssh.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  # SSH Protocol Version
+  - id: junos_set_ssh_protocol_version_v2
+    description: "SSH protocol restricted to version 2"
+    match:
+      exact_tokens: ["set", "system", "services", "ssh", "protocol-version", "v2"]
+    emits:
+      field: management.ssh.version
+      state: PRESENT
+      value: 2
+      value_type: int
+      category: management
+      confidence: 1.0
+
+  # SSH Root Login Policy
+  - id: junos_set_ssh_root_login
+    description: "SSH direct root login setting"
+    match:
+      pattern: '^set\s+system\s+services\s+ssh\s+root-login\s+(?P<policy>\S+)'
+    emits:
+      field: authentication.ssh.root_login
+      state: PRESENT
+      value_from_group: policy
+      value_type: enum
+      category: authentication
+      confidence: 1.0
+
+  # Telnet Cleartext Service
+  - id: junos_set_system_services_telnet
+    description: "Junos cleartext Telnet service configured"
+    match:
+      exact_tokens: ["set", "system", "services", "telnet"]
+    emits:
+      field: management.telnet.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: management
+      confidence: 1.0
+
+  # SNMP Services
+  - id: junos_set_snmp_community
+    description: "SNMP community authorization configured"
+    match:
+      pattern: '^set\s+snmp\s+community\s+\S+'
+    emits:
+      field: snmp.community.configured
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: snmp
+      confidence: 1.0
+
+  # NTP Synchronization
+  - id: junos_set_system_ntp_server
+    description: "NTP server destination configured"
+    match:
+      prefix_tokens: ["set", "system", "ntp", "server"]
+    emits:
+      field: time.ntp.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: time
+      confidence: 1.0
+
+  # Remote Syslog
+  - id: junos_set_system_syslog_host
+    description: "Remote syslog server destination configured"
+    match:
+      prefix_tokens: ["set", "system", "syslog", "host"]
+    emits:
+      field: logging.remote.enabled
+      state: PRESENT
+      value: true
+      value_type: bool
+      category: logging
+      confidence: 1.0

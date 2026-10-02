@@ -1,0 +1,13 @@
+# Generic/White-box Linux Network Appliance Configuration
+# WARNING: Synthetic test fixture only - do not use in production
+
+DEVICE_LABEL=GenericEdgeGateway
+NET_IFACE_WAN=eth0
+NET_IP_WAN=198.51.100.2/30
+NET_GATEWAY=198.51.100.1
+
+SSH_DAEMON_ENABLED=true
+SSH_PORT=22
+ALLOW_ROOT_LOGIN=no
+DNS_PRIMARY=1.1.1.1
+DNS_SECONDARY=8.8.8.8

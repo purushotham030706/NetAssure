@@ -1,20 +1,60 @@
-# Python
+# Virtual environments
 venv/
+.venv/
+env/
+.env/
+ENV/
+
+# Python byte code and caches
 __pycache__/
 *.py[cod]
 *$py.class
-*.db
-*.sqlite3
+*.so
 .pytest_cache/
 .coverage
 htmlcov/
+.mypy_cache/
+.ruff_cache/
 
-# Node
+# Node & Frontend build artifacts
+node_modules/
 frontend/node_modules/
 frontend/dist/
+dist/
+build/
 frontend/.tmp/
+.npm/
 
-# OS & Environment
+# Environment files and credentials / secrets
 .env
+.env.*
+*.env
+*.pem
+*.key
+*.cert
+*.crt
+secrets/
+*.secret
+
+# SQLite runtime databases and local data
+*.db
+*.sqlite
+*.sqlite3
+netassure.db
+data/
+*.log
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# Operating system artifacts
 .DS_Store
 Thumbs.db
+desktop.ini
+*.tmp

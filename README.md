@@ -281,3 +281,7 @@ npm run build
 > **AI suggests. Human decides. Deterministic rules audit.**
 
 NetAssure uses AI/RAG to help interpret unfamiliar vendor syntax while keeping compliance decisions explainable, evidence-backed, and deterministic.
+
+## Copyright
+© 2026 Purushotham M. All Rights Reserved. 
+This repository is publicly visible for portfolio and evaluation purposes only. Copying, modifying, or redistributing this code without explicit permission is prohibited.
